@@ -1,5 +1,9 @@
 # tab5-agc
 
+**English** · [Português](README.pt-BR.md)
+
+![V35E lamp test on the Tab5](docs/lamp_test.png)
+
 The Apollo Guidance Computer from Apollo 11, running on the
 [M5Stack Tab5](https://docs.m5stack.com/en/core/Tab5) (ESP32-P4) with a
 touch DSKY.
@@ -10,6 +14,27 @@ The flight software is the original MIT/Instrumentation Lab code that
 emulator comes from the [Virtual AGC](https://github.com/virtualagc/virtualagc)
 project (yaAGC).
 
+| | |
+|---|---|
+| ![V16N36E, mission clock](docs/mission_clock.png) | ![Comanche055, Command Module](docs/comanche.png) |
+| `V16N36E`: the mission clock counts in R3 (Luminary099) | the same on Comanche055 |
+| ![AGC menu](docs/menu.png) | ![About dialog](docs/about.png) |
+| Ajuda menu | About |
+
+Screenshots taken from the Tab5's own framebuffer over USB serial.
+
+## Quick start
+
+1. Run `./scripts/phase1.sh` on a Mac or Linux box: it builds the ropes in
+   `build/` (`Luminary099.bin`, `Comanche055.bin`, 73,728 bytes each).
+2. Copy both to the Tab5's SD card as `/agc/Luminary099.bin` and
+   `/agc/Comanche055.bin`.
+3. In the Tab5 Hub, open **Apollo AGC** and key `VERB 3 5 ENTR` (lamp test)
+   or `VERB 1 6 NOUN 3 6 ENTR` (mission clock).
+
+Without the hub, `firmware/` is a standalone app with both ropes built in
+(see phase 2).
+
 ## Status
 
 | Phase | What | State |
@@ -19,7 +44,7 @@ project (yaAGC).
 | 3 | Real-time pacing on FreeRTOS (11.7 µs memory cycle, TIME3–TIME6, interrupts) | done |
 | 4 | Win95-style DSKY window for the Tab5 Hub, touch keypad, status lamps | done |
 | 5 | Ropes on the SD card (`/sd/agc/`), CM/LM selection | done (in the hub window) |
-| 6 | On-device test over serial: V35E, V16N36E, P00 | done (serial); touch keypad and menus still to try by hand |
+| 6 | On-device test over serial: V35E, V16N36E, P00 | done: serial, touch keypad, menus |
 
 ## Phase 1
 
@@ -215,7 +240,9 @@ each reply ends with `OK` or `ERR`):
 On the Tab5 (2026-12-04), in one serial session: `V35E` lights every lamp
 and digit, `V37E00E` shows PROG 00, `V16N36E` counts R3 up 100 cs a second,
 `agc speed` over 10 s reports 1.0000x, task busy 15.4%, longest step 615 µs,
-no slips; `agc rope cm` restarts on Comanche055 (core in PSRAM).
+no slips; `agc rope cm` restarts on Comanche055 (core in PSRAM). Touch
+taps sent over serial (`tap x y`, the hub's own touch path) key
+`VERB 3 5 ENTR` on the keypad and open Ajuda > Sobre.
 
 ## Layout
 
@@ -229,6 +256,7 @@ tests/host_dsky.c     host DSKY test
 firmware/             standalone Tab5 app (PlatformIO)
 hub/                  DSKY window for the Tab5 Hub
 library.json          the core as a PlatformIO library
+docs/                 screenshots
 ```
 
 ## Licence
