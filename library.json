@@ -1,0 +1,14 @@
+{
+  "name": "agc_core",
+  "version": "0.4.0",
+  "description": "yaAGC CPU core with direct channel I/O and a DSKY decoder (the Tab5 Hub pulls it from here)",
+  "license": "GPL-2.0-or-later",
+  "repository": {"type": "git", "url": "https://github.com/eliel9012/tab5-agc.git"},
+  "export": {"include": ["core", "library.json"]},
+  "build": {
+    "flags": ["-D__embedded__", "-w"],
+    "srcDir": "core",
+    "includeDir": "core",
+    "srcFilter": ["+<agc_port.c>", "+<dsky.c>", "+<yaAGC/agc_engine.c>"]
+  }
+}

@@ -17,9 +17,9 @@ project (yaAGC).
 | 1 | Build yaYUL + yaAGC on the Mac, assemble both ropes, verify them, headless DSKY test | done |
 | 2 | Port the yaAGC CPU core (`agc_engine.c`) into a Tab5 app, I/O channels as direct calls | done |
 | 3 | Real-time pacing on FreeRTOS (11.7 µs memory cycle, TIME3–TIME6, interrupts) | done |
-| 4 | Win95-style DSKY window for the Tab5 Hub, touch keypad, status lamps | |
-| 5 | Ropes on the SD card (`/sd/agc/`), CM/LM selection | |
-| 6 | On-device test over serial: V35E, V16N36E, P00 | |
+| 4 | Win95-style DSKY window for the Tab5 Hub, touch keypad, status lamps | done |
+| 5 | Ropes on the SD card (`/sd/agc/`), CM/LM selection | done (in the hub window) |
+| 6 | On-device test over serial: V35E, V16N36E, P00 | done (serial); touch keypad and menus still to try by hand |
 
 ## Phase 1
 
@@ -168,6 +168,55 @@ Measured on the Tab5 (Luminary099), over serial:
   crystal against the Mac clock. Task busy 15%, longest step 0.16 ms, no
   slips in the 15 minutes.
 
+## Phase 4: the Tab5 Hub window
+
+`hub/` holds the hub side: `src/agc95.cpp` and `agc95.h` (the window),
+`src/icons95_agc.h` (DSKY icons, drawn by `tools/make_agc_icon.py`). They
+build inside the Tab5 Hub, whose Windows 95 toolkit (`gfx.h`, `win95.h`,
+`ui95.h`) they use; the hub pulls the CPU core from this repository as a
+PlatformIO library (`library.json` at the root):
+
+```ini
+lib_deps = https://github.com/eliel9012/tab5-agc.git#<commit>
+```
+
+"Apollo AGC" opens from the launcher or the Start menu. The window is the
+DSKY: lamp panel, EL display, 19-key touch keypad (PRO held while touched),
+menus Arquivo (Reiniciar, Sair), AGC (Luminary099 / Comanche055, lamp test
+`V35E`, mission clock `V16N36E`) and Ajuda (Sobre), and a status bar with the
+rope, the mission time and the speed, CPU load and slips. The keyboard types
+DSKY keys too (`V N E C R K + -` and digits, Enter = ENTR).
+
+The core lives in PSRAM (about 100 KB), not internal RAM: the hub needs that
+for SD card and Wi-Fi DMA. It runs only while the window is open, in a task
+on core 0 paced as in phase 3.
+
+Ropes come from the SD card, 73,728 bytes each, as phase 1 builds them:
+
+```
+/sd/agc/Luminary099.bin    Lunar Module (default)
+/sd/agc/Comanche055.bin    Command Module
+```
+
+Without the file the window says which one to copy. Serial (`agc ...`,
+each reply ends with `OK` or `ERR`):
+
+| Command | Action |
+|---|---|
+| `agc open` / `agc close` | open or close the window |
+| `agc keys <VNECRK+-0-9P>` | type DSKY keys (`P` = PRO for 0.5 s) |
+| `agc pro [ms]` | hold PRO |
+| `agc dsky` | print the DSKY |
+| `agc time` | mission clock and uptime |
+| `agc speed` | paced speed, CPU busy, longest gap and step, slips |
+| `agc rope lm` / `agc rope cm` | restart with the other rope |
+| `agc restart`, `agc status` | fresh start; window, rope, CPU and memory state |
+
+On the Tab5 (2026-12-04), in one serial session: `V35E` lights every lamp
+and digit, `V37E00E` shows PROG 00, `V16N36E` counts R3 up 100 cs a second,
+`agc speed` over 10 s reports 1.0000x, task busy 15.4%, longest step 615 µs,
+no slips; `agc rope cm` restarts on Comanche055 (core in PSRAM).
+
 ## Layout
 
 ```
@@ -177,7 +226,9 @@ tools/codediff.py     code-only diff of two AGC source trees
 scripts/phase2_host.sh  host build and DSKY test of the socket-free core
 core/                 yaAGC CPU core, peripheral hooks, DSKY decoder
 tests/host_dsky.c     host DSKY test
-firmware/             Tab5 app (PlatformIO)
+firmware/             standalone Tab5 app (PlatformIO)
+hub/                  DSKY window for the Tab5 Hub
+library.json          the core as a PlatformIO library
 ```
 
 ## Licence
