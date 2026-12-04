@@ -1,0 +1,108 @@
+# Apollo 11 powered descent, PDI to touchdown, for the DSKY replay.
+# Times are seconds into apollo11_landing.mp3, an edited NASA TV reel (not
+# real time); G lines map clip time to Ground Elapsed Time. Kinematics and
+# register values follow the crew call-outs and are approximate.
+#   G t h:mm:ss | K t alt hdot vh range ttg | D t PP VV NN [F]
+#   R t r1 r2 r3 (_ blank, * from K for the noun) | L t LAMP 0|1 | C t text
+K 0.0 50000 0 5560 250 506
+D 0.5 63 06 63
+C 0.5 P63: frenagem, preparando a descida
+C 5.0 Houston: "go for PDI"
+G 15.0 102:33:05
+K 15.0 49000 -5 5550 240 500
+C 15.0 Ignição: PDI, motor de descida aceso
+K 31.3 47000 -60 5100 200 470
+K 39.2 33500 -100 4000 120 300
+C 39.2 Radar de pouso com dados bons
+D 40.0 63 16 68
+G 44.0 102:38:26
+L 44.0 PROG 1
+D 44.0 63 05 09 F
+R 44.0 +01202 _ _
+C 44.0 PROGRAM ALARM 1202: computador sobrecarregado
+L 49.0 PROG 0
+D 49.0 63 16 68
+K 52.2 27000 -110 3200 80 230
+L 53.0 PROG 1
+D 53.0 63 05 09 F
+R 53.0 +01202 _ _
+C 53.0 De novo 1202; Houston: go nesse alarme
+G 54.9 102:39:02
+L 58.0 PROG 0
+D 58.0 63 16 68
+D 64.4 63 06 63
+R 64.4 -02900 * *
+C 64.4 Delta H: diferença radar x navegação
+R 69.5 -00900 * *
+K 75.9 21000 -120 1900 30 110
+C 75.9 Throttle down: motor reduz o empuxo
+D 77.0 63 16 68
+K 100.0 13000 -130 1000 12 60
+K 114.0 7000 -120 500 4 15
+D 114.0 64 06 64
+R 114.0 +60_47 * *
+C 114.0 P64: pitchover, Eagle vê o local de pouso
+K 126.0 4000 -80 250 1.5 0
+G 137.8 102:42:13
+K 137.8 2000 -50 100 0.6 0
+R 137.8 +45_47 * *
+C 137.8 2000 pés, ângulo de visada 47 graus
+R 143.3 +40_37 * *
+K 153.6 1600 -30 80 0.4 0
+K 158.8 1400 -28 70 0.3 0
+L 161.5 PROG 1
+D 161.5 64 05 09 F
+R 161.5 +01202 _ _
+C 161.5 1202 a 1400 pés; Houston: go
+L 166.5 PROG 0
+D 166.5 64 06 64
+R 167.4 +33_35 * *
+G 169.4 102:43:08
+K 169.4 750 -23 60 0.15 0
+K 174.3 700 -21 55 0.12 0
+R 174.3 +28_33 * *
+K 178.5 600 -19 50 0.1 0
+D 178.5 66 06 60
+C 178.5 P66: Armstrong assume, desvia das rochas
+K 183.0 540 -15 45 0.1 0
+K 193.0 400 -9 40 0.1 0
+K 199.5 350 -4 40 0.1 0
+K 202.5 330 -3.5 45 0.1 0
+K 213.8 300 -3.5 47 0.1 0
+K 219.5 280 -1.5 45 0.1 0
+C 231.9 Sombra do LM na superfície
+K 234.7 250 -2.5 19 0.1 0
+L 240.8 ALT 1
+L 240.8 VEL 1
+C 240.8 Luzes ALT/VEL: radar perde sinal na poeira
+K 243.4 220 -3.5 13 0.1 0
+L 245.5 ALT 0
+L 245.5 VEL 0
+K 250.2 210 -4 11 0.1 0
+K 252.0 200 -4.5 11 0.1 0
+K 258.6 160 -6.5 9 0.1 0
+K 266.0 120 -5 9 0.1 0
+G 272.6 102:44:45
+K 272.6 100 -3.5 9 0 0
+C 276.0 5% de combustível
+K 282.0 75 -0.5 6 0 0
+G 289.7 102:45:02
+C 289.7 60 segundos de combustível
+K 295.6 60 -2.5 4 0 0
+K 305.1 40 -2.5 4 0 0
+C 307.1 Levantando poeira
+K 309.4 30 -2.5 4 0 0
+K 313.4 20 -1 4 0 0
+K 318.2 10 -0.5 2 0 0
+G 319.2 102:45:31
+C 319.2 30 segundos de combustível
+G 328.3 102:45:40
+K 328.3 0 0 0 0 0
+C 328.3 CONTACT LIGHT: sondas tocaram o solo
+C 331.8 Engine stop: motor desligado
+D 335.0 68 06 43
+R 335.0 +00067 +02347 -00010
+C 345.6 Houston: "we copy you down, Eagle"
+G 351.4 102:45:58
+C 351.4 Tranquility Base here. The Eagle has landed.
+C 358.2 Houston: "a bunch of guys about to turn blue"

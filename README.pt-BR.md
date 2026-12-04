@@ -248,6 +248,25 @@ dígitos, `V37E00E` mostra PROG 00, `V16N36E` conta R3 em 100 cs por segundo,
 Toques enviados pela serial (`tap x y`, o mesmo caminho de toque do hub)
 digitam `VERB 3 5 ENTR` no teclado e abrem Ajuda > Sobre.
 
+## Replay do pouso
+
+`replay/` traz a descida motorizada da Apollo 11 para o replay da janela do
+hub (AGC > Pouso da Apollo 11, F5, ou `agc replay` pela serial):
+
+- `apollo11_landing.mp3`: 6 min 8 s, mono 64 kbit/s, de "go for PDI" até
+  "you got a bunch of guys about to turn blue". Cortado do Apollo 11 Mission
+  Audio, Day 5 da NASA ([archive.org](https://archive.org/details/nasa_tv-Apollo_11_Mission_Audio_-_Day_5)), uma edição, então o trecho não
+  é tempo real. Áudio da NASA, domínio público.
+- `apollo11_landing.txt`: a linha do tempo em segundos do trecho, posta a
+  partir dos timestamps por palavra do Whisper: âncoras de GET, quadros de
+  altitude e razão de descida tirados das falas da tripulação, P63 / P64 /
+  P66 / P68 com seus nouns, os alarmes 1202 (lâmpada PROG, V05N09), as luzes
+  ALT/VEL, legendas. Os registradores são aproximados; a CPU fica parada
+  durante o replay.
+
+Copie os dois para `/agc/` no cartão SD. Sem o MP3 o replay roda no relógio,
+mudo.
+
 ## Estrutura
 
 ```
@@ -261,6 +280,7 @@ firmware/               app avulso do Tab5 (PlatformIO)
 hub/                    janela do DSKY para o Tab5 Hub
 library.json            o núcleo como biblioteca PlatformIO
 docs/                   capturas de tela
+replay/                 áudio e linha do tempo do pouso da Apollo 11
 ```
 
 ## Licença

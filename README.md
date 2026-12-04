@@ -244,6 +244,24 @@ no slips; `agc rope cm` restarts on Comanche055 (core in PSRAM). Touch
 taps sent over serial (`tap x y`, the hub's own touch path) key
 `VERB 3 5 ENTR` on the keypad and open Ajuda > Sobre.
 
+## Landing replay
+
+`replay/` holds the Apollo 11 powered descent for the hub window's replay
+(AGC > Pouso da Apollo 11, F5, or `agc replay` over serial):
+
+- `apollo11_landing.mp3`: 6 min 8 s, mono 64 kbit/s, from "go for PDI" to
+  "you got a bunch of guys about to turn blue". Cut from NASA's Apollo 11
+  Mission Audio, Day 5 ([archive.org](https://archive.org/details/nasa_tv-Apollo_11_Mission_Audio_-_Day_5)), an edited reel, so the clip
+  is not real time. NASA audio, public domain.
+- `apollo11_landing.txt`: the timeline in clip seconds, placed from Whisper
+  word timestamps of the clip: GET anchors, altitude and rate keyframes from
+  the crew call-outs, P63 / P64 / P66 / P68 with their nouns, the 1202
+  alarms (PROG lamp, V05N09), the ALT/VEL lights, captions. Register values
+  are approximate; the CPU is stopped while the replay runs.
+
+Copy both to `/agc/` on the SD card. Without the MP3 the replay runs on the
+wall clock, silent.
+
 ## Layout
 
 ```
@@ -257,6 +275,7 @@ firmware/             standalone Tab5 app (PlatformIO)
 hub/                  DSKY window for the Tab5 Hub
 library.json          the core as a PlatformIO library
 docs/                 screenshots
+replay/               Apollo 11 landing audio and timeline
 ```
 
 ## Licence
