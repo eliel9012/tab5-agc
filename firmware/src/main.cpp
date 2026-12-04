@@ -439,7 +439,7 @@ void setup() {
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;
   M5.begin(cfg);
-  D.setRotation(1);
+  D.setRotation(3);  // upright with the keyboard docked (1 is upside down here)
   D.setBrightness(160);
 
   C_BODY = D.color565(88, 90, 92);

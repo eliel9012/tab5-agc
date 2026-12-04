@@ -136,6 +136,12 @@ DSKY is on the USB serial port (115200 baud):
 
 Every display change is printed as a `DSKY ...` line.
 
+On the Tab5 (2026-12-04, Luminary099): the core runs 6.8 times faster than
+the real AGC flat out, so the paced task is busy about 15% of the time.
+Over serial, `V35E` lights every lamp and digit, `V16N36E` counts R3 up by
+100 centiseconds a second against wall time, `V37E00E` selects P00, and `S`
+reports 1.000x real time with no slips.
+
 ## Layout
 
 ```
