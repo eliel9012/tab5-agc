@@ -15,8 +15,8 @@ project (yaAGC).
 | Phase | What | State |
 |---|---|---|
 | 1 | Build yaYUL + yaAGC on the Mac, assemble both ropes, verify them, headless DSKY test | done |
-| 2 | Port the yaAGC CPU core (`agc_engine.c`) into a Tab5 app, I/O channels as direct calls | next |
-| 3 | Real-time pacing on FreeRTOS (11.7 µs memory cycle, TIME3–TIME6, interrupts) | |
+| 2 | Port the yaAGC CPU core (`agc_engine.c`) into a Tab5 app, I/O channels as direct calls | done |
+| 3 | Real-time pacing on FreeRTOS (11.7 µs memory cycle, TIME3–TIME6, interrupts) | basic pacing in phase 2 |
 | 4 | Win95-style DSKY window for the Tab5 Hub, touch keypad, status lamps | |
 | 5 | Ropes on the SD card (`/sd/agc/`), CM/LM selection | |
 | 6 | On-device test over serial: V35E, V16N36E, P00 | |
@@ -76,18 +76,81 @@ So the ropes are built from the Virtual AGC copy of the same programs, which
 yields bit-exact images of the flown core ropes. The Apollo-11 repository is
 kept as the reference and `tools/codediff.py` documents every difference.
 
+## Phase 2
+
+The yaAGC CPU core runs without its socket server. `core/` has:
+
+- `yaAGC/agc_engine.c`, `agc_engine.h`, `yaAGC.h`: unmodified from Virtual AGC
+  (pinned commit, see `scripts/phase1.sh`).
+- `agc_port.c`: the peripheral hooks yaAGC expects (`ChannelOutput`,
+  `ChannelInput`, ...) as direct calls. It loads a rope image, does a fresh
+  start like `yaAGC --no-resume`, mirrors the superbank on channel 7, queues
+  DSKY keys and feeds them as KEYRUPT1, and holds PRO on channel 032.
+- `dsky.c`: rebuilds the DSKY (PROG, VERB, NOUN, R1–R3, lamps) from output
+  channels 010, 011 and 0163.
+
+Host check (after phase 1):
+
+```bash
+./scripts/phase2_host.sh
+```
+
+For both ropes it keys `V35E` (every digit 8, lamps lit), `RSET`, `V16N36E`
+(the mission clock in R3 must advance 300 cs in 3 s of AGC time) and
+`V37E00E` (PROG 00). All pass; the Mac runs the core about 500 times faster
+than the real AGC.
+
+### Tab5 firmware
+
+`firmware/` is a PlatformIO app for the Tab5 Hub, built like the hub's other
+apps (pioarduino 55.03.35, M5GFX, M5Unified). Both ropes are embedded from
+`build/` at build time.
+
+```bash
+cd firmware
+pio run            # needs Python 3.10–3.13; with 3.14: uvx --python 3.12 --from platformio --with pyyaml pio run
+```
+
+Copy `.pio/build/tab5/firmware.bin` to the hub's SD card as `/firmwares/agc.bin`,
+or flash it straight into `ota_0` for development:
+
+```bash
+esptool.py --chip esp32p4 write_flash 0x710000 .pio/build/tab5/firmware.bin
+```
+
+(and point `otadata` at `ota_0`; going back to the hub erases `otadata`).
+
+The CPU runs in its own FreeRTOS task, paced to the AGC clock (85,333 memory
+cycles a second). The screen shows the DSKY: lamp panel, EL display with
+7-segment digits and the 19-key keypad (PRO is held while touched). The same
+DSKY is on the USB serial port (115200 baud):
+
+| Serial | Action |
+|---|---|
+| `V N E C R K + - 0`–`9` | VERB, NOUN, ENTR, CLR, RSET, KEY REL, keys |
+| `P` | PRO held for 0.5 s |
+| `?` | print the DSKY |
+| `S` | speed since the last `S` (paced factor, CPU busy, slips) |
+| `!L` / `!C` | restart with Luminary099 (LM) / Comanche055 (CM) |
+| `q` | back to the hub |
+
+Every display change is printed as a `DSKY ...` line.
+
 ## Layout
 
 ```
 scripts/phase1.sh     fetch, build, assemble, verify, test
 tools/dsky_test.py    headless DSKY over the yaAGC socket protocol
 tools/codediff.py     code-only diff of two AGC source trees
+scripts/phase2_host.sh  host build and DSKY test of the socket-free core
+core/                 yaAGC CPU core, peripheral hooks, DSKY decoder
+tests/host_dsky.c     host DSKY test
+firmware/             Tab5 app (PlatformIO)
 ```
 
 ## Licence
 
-GPL-2.0-or-later, like yaAGC, whose CPU core this project will carry from
-phase 2 on. The AGC flight software is in the public domain.
+GPL-2.0-or-later, like yaAGC, whose CPU core this project carries. The AGC flight software is in the public domain.
 
 Copyright © 2026 Eliel Felipe Junior. Virtual AGC © Ronald S. Burkey and
 contributors.

@@ -1,0 +1,8 @@
+# The hub's table (hub/partitions.csv) with the factory slot left out, so the
+# size check is against ota_0, where the hub copies this app.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000
+otadata,  data, ota,      0xE000,   0x2000
+ota_0,    app,  ota_0,    0x710000, 0x600000
+spiffs,   data, spiffs,   0xD10000, 0x2E0000
+coredump, data, coredump, 0xFF0000, 0x10000
