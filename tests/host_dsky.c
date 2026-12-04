@@ -93,6 +93,13 @@ int main(int argc, char **argv) {
   check("V16N36E selected", !strcmp(v.verb, "16") && !strcmp(v.noun, "36"));
   printf("R3 %ld -> %ld centiseconds over 3 s of AGC time\n", a, b);
   check("mission clock runs at AGC speed", b - a >= 290 && b - a <= 310);
+  {
+    uint32_t t0 = agc_port_time_cs(p);
+    run_s(p, 60);
+    uint32_t t1 = agc_port_time_cs(p);
+    printf("TIME2:TIME1 %u -> %u over 60 s of AGC time\n", t0, t1);
+    check("agc_port_time_cs counts 100 a second", t1 - t0 >= 5999 && t1 - t0 <= 6001);
+  }
 
   keys(p, "V37E00E");  // back to P00
   run_s(p, 2);

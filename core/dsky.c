@@ -72,6 +72,13 @@ void dsky_view(const dsky_t *d, dsky_view_t *v) {
   reg(d, 7, 6, r1, v->r[0]);
   reg(d, 5, 4, r2, v->r[1]);
   reg(d, 2, 1, r3, v->r[2]);
+  if (c163 & 01000) {  // standby: EL panel off
+    strcpy(v->prog, "  ");
+    strcpy(v->verb, "  ");
+    strcpy(v->noun, "  ");
+    for (int i = 0; i < 3; i++) strcpy(v->r[i], "      ");
+    c11 &= ~2;  // COMP ACTY is on the EL panel too
+  }
 
   v->lamp[DSKY_L_COMP_ACTY] = (c11 >> 1) & 1;
   v->lamp[DSKY_L_UPLINK] = (c11 >> 2) & 1;

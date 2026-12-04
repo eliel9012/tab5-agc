@@ -16,7 +16,7 @@ project (yaAGC).
 |---|---|---|
 | 1 | Build yaYUL + yaAGC on the Mac, assemble both ropes, verify them, headless DSKY test | done |
 | 2 | Port the yaAGC CPU core (`agc_engine.c`) into a Tab5 app, I/O channels as direct calls | done |
-| 3 | Real-time pacing on FreeRTOS (11.7 µs memory cycle, TIME3–TIME6, interrupts) | basic pacing in phase 2 |
+| 3 | Real-time pacing on FreeRTOS (11.7 µs memory cycle, TIME3–TIME6, interrupts) | done |
 | 4 | Win95-style DSKY window for the Tab5 Hub, touch keypad, status lamps | |
 | 5 | Ropes on the SD card (`/sd/agc/`), CM/LM selection | |
 | 6 | On-device test over serial: V35E, V16N36E, P00 | |
@@ -129,8 +129,10 @@ DSKY is on the USB serial port (115200 baud):
 |---|---|
 | `V N E C R K + - 0`–`9` | VERB, NOUN, ENTR, CLR, RSET, KEY REL, keys |
 | `P` | PRO held for 0.5 s |
+| `Z` | PRO held for 3 s (standby on or off, once P06 allows it) |
 | `?` | print the DSKY |
-| `S` | speed since the last `S` (paced factor, CPU busy, slips) |
+| `S` | since the last `S`: paced speed, CPU busy, longest gap between steps, longest step, slips |
+| `T` | mission clock (TIME2:TIME1, centiseconds) and the Tab5's uptime |
 | `!L` / `!C` | restart with Luminary099 (LM) / Comanche055 (CM) |
 | `q` | back to the hub |
 
@@ -141,6 +143,30 @@ the real AGC flat out, so the paced task is busy about 15% of the time.
 Over serial, `V35E` lights every lamp and digit, `V16N36E` counts R3 up by
 100 centiseconds a second against wall time, `V37E00E` selects P00, and `S`
 reports 1.000x real time with no slips.
+
+## Phase 3
+
+The CPU task wakes on every FreeRTOS tick (1 ms, `vTaskDelayUntil`) and runs
+the memory cycles owed since the last step, about 85 a step. The count is tied
+to `esp_timer`, not to the tick, so a late step only makes the next one
+longer; if the core falls more than 250 ms behind it skips ahead and counts a
+slip. AGC timers (TIME1–TIME6), interrupts, the DSKY flash and key timing all
+come from the cycle count, so they follow the same clock.
+
+In standby the EL panel goes dark (channel 0163 bit 10) and only STBY stays
+lit.
+
+Measured on the Tab5 (Luminary099), over serial:
+
+- Steps: longest gap between two steps 1.01 ms, longest step 0.16–0.31 ms,
+  task busy 12–15%, no slips.
+- V/N flash: `V37E` flashes VERB with a 1.29 s period, about 0.33 s dark
+  (the AGC's 1.28 s, 75% duty).
+- Standby: `V37E06E` (P06), then `Z`: STBY lit, EL dark; `Z` again wakes it.
+- Clock: over 900 s of Mac wall time the mission clock (`T`) advanced
+  900.02 s, exactly the Tab5's own uptime; the 16 ppm left is the Tab5
+  crystal against the Mac clock. Task busy 15%, longest step 0.16 ms, no
+  slips in the 15 minutes.
 
 ## Layout
 

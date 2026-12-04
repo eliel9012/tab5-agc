@@ -3,7 +3,8 @@
 // The yaAGC CPU core (core/) runs in its own FreeRTOS task, paced to the real
 // AGC clock (85333 memory cycles a second). Its output channels rebuild the
 // DSKY, drawn full screen with a touch keypad. The same DSKY is on the USB
-// serial port: type V N E C R K + - 0-9 for the keys, P for PRO, ? to print
+// serial port: type V N E C R K + - 0-9 for the keys, P for PRO (Z holds it
+// 3 s, for standby), T for the mission clock, ? to print
 // the display, S for speed, !L / !C to restart with the LM / CM rope, q to go
 // back to the hub.
 //
@@ -35,6 +36,8 @@ volatile int g_reload = -1;        // rope to restart with, -1 = none
 volatile uint32_t g_slips = 0;     // times the core fell >250 ms behind
 volatile uint64_t g_cycles = 0;
 volatile int64_t g_run_us = 0;     // time spent inside agc_port_run
+volatile uint32_t g_gap_max_us = 0;  // longest time between two steps (since S)
+volatile uint32_t g_run_max_us = 0;  // longest single step (since S)
 
 const char *rope_name(int r) { return r ? "Luminary099 (LM)" : "Comanche055 (CM)"; }
 
@@ -54,40 +57,44 @@ void load_rope(int r) {
   g_rope = r;
 }
 
+// Runs the CPU in 1 ms steps on the FreeRTOS tick (85-86 memory cycles a
+// step), so keys, counters and the DSKY move smoothly. The cycle count is
+// tied to esp_timer, not the tick, so a late step only makes the next one
+// longer; falling more than 250 ms behind skips ahead and counts a slip.
 void agc_task(void *) {
   constexpr double kRate = AGC_MCT_PER_SECOND / 1e6;  // cycles per microsecond
-  int64_t t0 = esp_timer_get_time(), last_yield = t0;
+  constexpr uint64_t kSlip = 85333 / 4;
+  int64_t t0 = esp_timer_get_time(), prev = t0;
   uint64_t done = 0;
+  TickType_t wake = xTaskGetTickCount();
   for (;;) {
+    vTaskDelayUntil(&wake, 1);
     if (g_reload >= 0) {
       load_rope(g_reload);
       g_reload = -1;
-      t0 = esp_timer_get_time();
+      t0 = prev = esp_timer_get_time();
       done = 0;
+      wake = xTaskGetTickCount();
+      continue;
     }
     int64_t now = esp_timer_get_time();
+    uint32_t gap = (uint32_t)(now - prev);
+    prev = now;
+    if (gap > g_gap_max_us) g_gap_max_us = gap;
     uint64_t target = (uint64_t)((now - t0) * kRate);
-    if (target > done) {
-      uint64_t n = target - done;
-      if (n > 85333 / 4) {  // too far behind: skip ahead rather than race
-        g_slips++;
-        t0 = now - (int64_t)(done / kRate);
-        n = 0;
-      }
-      if (n > 2048) n = 2048;
-      int64_t a = esp_timer_get_time();
-      agc_port_run(g_agc, (uint32_t)n);
-      g_run_us += esp_timer_get_time() - a;
-      done += n;
-      g_cycles = agc_port_cycles(g_agc);
-      if (now - last_yield > 20000) {  // let the idle task feed the watchdog
-        vTaskDelay(1);
-        last_yield = esp_timer_get_time();
-      }
-    } else {
-      vTaskDelay(1);
-      last_yield = esp_timer_get_time();
+    if (target <= done) continue;
+    uint64_t n = target - done;
+    if (n > kSlip) {  // too far behind: skip ahead rather than race
+      g_slips++;
+      t0 = now - (int64_t)(done / kRate);
+      continue;
     }
+    agc_port_run(g_agc, (uint32_t)n);
+    uint32_t run = (uint32_t)(esp_timer_get_time() - now);
+    g_run_us += run;
+    if (run > g_run_max_us) g_run_max_us = run;
+    done += n;
+    g_cycles = agc_port_cycles(g_agc);
   }
 }
 
@@ -340,9 +347,12 @@ void printSpeed() {
     double secs = (now - t0) / 1e6;
     double paced = (c - c0) / secs / AGC_MCT_PER_SECOND;
     double busy = (run - r0) / 1e6 / secs;
-    Serial.printf("SPEED %.3fx real time, AGC task busy %.1f%%, slips %u, %s\n", paced,
-                  busy * 100, (unsigned)g_slips, rope_name(g_rope));
+    Serial.printf("SPEED %.4fx real time, AGC task busy %.1f%%, step gap max %u us, "
+                  "step max %u us, slips %u, %s\n", paced, busy * 100,
+                  (unsigned)g_gap_max_us, (unsigned)g_run_max_us, (unsigned)g_slips,
+                  rope_name(g_rope));
   }
+  g_gap_max_us = g_run_max_us = 0;
   c0 = c;
   t0 = now;
   r0 = run;
@@ -370,7 +380,11 @@ void serialInput() {
     if (c == '!') bang = true;
     else if (c == '?') { snapshot(&v, nullptr); printDsky(v); }
     else if (c == 'S' || c == 's') printSpeed();
+    else if (c == 'T' || c == 't')
+      Serial.printf("TIME %lu cs, uptime %lld us\n", (unsigned long)agc_port_time_cs(g_agc),
+                    (long long)esp_timer_get_time());
     else if (c == 'P' || c == 'p') { agc_port_pro(g_agc, 1); g_pro_release_ms = millis() + 500; }
+    else if (c == 'Z' || c == 'z') { agc_port_pro(g_agc, 1); g_pro_release_ms = millis() + 3000; }
     else if (c == 'q') backToHub();
     else key(agc_key_from_char(c));
   }
@@ -463,7 +477,7 @@ void setup() {
                 internal ? "internal" : "PSRAM");
   Serial.printf("AGC bench: %.2fx real time flat out\n", bench());
   load_rope(g_rope);
-  Serial.printf("AGC running %s. Keys: V N E C R K + - 0-9, P=PRO, ?=DSKY, S=speed, "
+  Serial.printf("AGC running %s. Keys: V N E C R K + - 0-9, P=PRO, Z=PRO 3 s, ?=DSKY, S=speed, T=clock, "
                 "!L/!C=rope, q=hub\n", rope_name(g_rope));
   xTaskCreatePinnedToCore(agc_task, "agc", 8192, nullptr, 5, nullptr, 0);
 }

@@ -39,6 +39,9 @@ void agc_port_pro(agc_port_t *p, int pressed);
 
 uint64_t agc_port_cycles(const agc_port_t *p);
 
+// AGC mission clock (TIME2:TIME1) in centiseconds.
+uint32_t agc_port_time_cs(const agc_port_t *p);
+
 enum {
   AGC_KEY_0 = 020, AGC_KEY_1 = 1, AGC_KEY_2, AGC_KEY_3, AGC_KEY_4, AGC_KEY_5,
   AGC_KEY_6, AGC_KEY_7, AGC_KEY_8, AGC_KEY_9,

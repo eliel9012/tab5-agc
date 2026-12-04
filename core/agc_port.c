@@ -95,6 +95,18 @@ void agc_port_run(agc_port_t *p, uint32_t cycles) {
 
 uint64_t agc_port_cycles(const agc_port_t *p) { return p->s.CycleCounter; }
 
+// TIME2 (erasable 024) and TIME1 (025) count centiseconds; TIME1 overflows
+// into TIME2 every 2^14. Read twice so a carry between the reads is caught.
+uint32_t agc_port_time_cs(const agc_port_t *p) {
+  const volatile int16_t *e = (const volatile int16_t *)p->s.Erasable[0];
+  uint32_t a, b;
+  do {
+    a = ((uint32_t)(e[024] & 037777) << 14) | (e[025] & 037777);
+    b = ((uint32_t)(e[024] & 037777) << 14) | (e[025] & 037777);
+  } while (a != b);
+  return a;
+}
+
 void agc_port_key(agc_port_t *p, int keycode) {
   unsigned next = (p->qhead + 1) % KEYQ;
   if (next == p->qtail) return;  // full: drop
